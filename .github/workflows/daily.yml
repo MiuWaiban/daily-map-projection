@@ -1,0 +1,29 @@
+name: 每日地图投影画
+on:
+  schedule:
+    - cron: "7 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: daily-map-projection
+  cancel-in-progress: false
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: 安装中文字体与绘图库
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+          pip install "numpy>=1.26,<3" "Pillow>=10,<12"
+      - name: 生成今日投影图
+        run: python3 map_proj.py
+      - name: 提交更新
+        run: |
+          git config user.name "MiuWaiban"
+          git config user.email "369695185+MiuWaiban@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "无变化"; exit 0; fi
+          git commit -m "每日地图投影画 $(TZ=Asia/Shanghai date +%F)"
+          for i in 1 2 3; do git push && break || { git pull --rebase; sleep 5; }; done
